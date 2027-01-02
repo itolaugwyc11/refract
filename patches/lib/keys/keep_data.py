@@ -25,6 +25,7 @@ from patches.lib.keys import systembag
 CLASS_D = 4
 # 相对 Data 根：越狱环境（按旧系统装的，包和插件都不通用）、它留下的日志和 SSH 主机密钥（14 及以前的 checkra1n），和“已经初始化过”的标记
 STALE = ("jb", "private/preboot", "lib/dpkg", "lib/apt", "lib/cydia", "cache/apt", "mobile/Library/Cydia",
+         "mobile/Library/Preferences/org.coolstar.SileoStore.plist",   # 记着“默认软件源加过了”，留着的话重装的 Sileo 只剩引导包自带的源
          "root/.bootstrapped", "dropbear_rsa_host_key", "log/checkra1nd.log", "log/refract-checkra1n.log",
          "log/refract-cydia.log", "log/alternatives.log",
          ".refract-ios*-data", ".refract-ios16", ".refract-loader-registered")
