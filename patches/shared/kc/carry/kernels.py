@@ -59,7 +59,7 @@ def between(old, new):
     request += [(x[a], x[b], w) for x, w in (((0x230, 0x2c0, 0x318, 0x318), 4), ((0x1ac, 0x224, 0x224, 0x224), 3), ((0x25c, 0x2ec, 0x344, 0x344), 4),
                                             ((0x5e8, 0x6a0, 0x8a8, 0xa60), 24))]
     request += [(x[a], x[b], w) for _, _, w, x, _ in LAYERS]
-    request += [(0x278, 0x2d0, 0x154)] if (old, new) == (15, 16) else []     # 层掩码到字幕区域表这一段整体平移
+    request += [(0x278, 0x2d0, 0x154)] if old == 15 and new >= 16 else []     # 层掩码到字幕区域表这一段整体平移
     frame = [((0xa15, 0xcdd, 0x1081, 0x1271)[a], (0xa15, 0xcdd, 0x1081, 0x1271)[b], 0x78)]
     frame += [(SPLASH[a], SPLASH[b], 0x70)]
     frame += [(y[a], y[b], w) for _, _, w, _, y in LAYERS]

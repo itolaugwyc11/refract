@@ -374,8 +374,35 @@ class Engine:
     def jump_table(self, a):
         """a 处 br 的跳转目标；不是跳转表返回 None。"""
         if a not in self.tables:
-            self.tables[a] = self.near_table(a) or self.loose_table(a, (self.code.word(a) >> 5) & 31) or self.packed_table(a)
+            self.tables[a] = self.near_table(a) or self.loose_table(a, (self.code.word(a) >> 5) & 31) or self.packed_table(a) or self.split_table(a)
         return self.tables[a]
+
+    def split_table(self, a):
+        """表基址和跳转基址是两个寄存器：`cmp wI,#N; b.hi; adr xB,起点; ldrsw xO,[xT,xI,lsl#2]; add xB,xB,xO; br xB`，xT 是循环外的 adrp+add。"""
+        code, B = self.code, self.code.word(a) >> 5 & 31
+        word = lambda pc: code.word(pc) if code.contains(pc) else 0
+        x, y = word(a - 4), word(a - 8)
+        if x & 0xffe0fc00 != 0x8b000000 or x & 31 != B or y & 0xffe0fc00 != 0xb8a07800:
+            return None
+        O, T, I = y & 31, y >> 5 & 31, y >> 16 & 31
+        if {x >> 5 & 31, x >> 16 & 31} != {B, O}:
+            return None
+        adr = code.dec(a - 12) if code.contains(a - 12) else ("stop",)
+        cmp, branch = word(a - 20), word(a - 16)
+        if adr[0] != "adr" or adr[1] != B or cmp & 0x7f80001f != 0x7100001f or cmp >> 5 & 31 != I or branch & 0xff00001f != 0x54000008:
+            return None
+        table = None
+        for pc in range(a - 24, a - 0x4000, -4):
+            if not code.contains(pc):
+                break
+            d = code.dec(pc)
+            if d[0] == "adrp" and word(pc) & 31 == T:
+                table = isa.address_target(word(pc), word(pc + 4), pc)
+                break
+        bound = (cmp >> 10 & 0xfff) + 1
+        raw = self.h["read"](table, bound * 4) if table is not None and "read" in self.h else b""
+        out = [adr[2] + v for v in struct.unpack(f"<{len(raw) // 4}i", raw[:len(raw) // 4 * 4])]
+        return out if len(out) == bound and all(map(code.contains, out)) else None
 
     def near_table(self, a):
         """br xB 前面是 `adr xT,表; (cmp wI,#N; b.hi)…; ldrsw xB,[xT,xI,lsl#2]; add xB,xB,xT` 的典型 switch：返回表里 N+1 个目标；认不出返回 None。

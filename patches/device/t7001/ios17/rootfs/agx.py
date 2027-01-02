@@ -1,4 +1,5 @@
 """A8X 的 GPU 驱动放进 17，做法见 device/t7001/rootfs/agx.py。"""
+from patches.device.s5l8960x.ios17.rootfs.agx import PRECOMPILED          # 预编译管线包里也没有 A8X，走现场编译
 from patches.device.t7001.rootfs import agx
 from patches.system.ios17.rootfs import gpu_compat
 
@@ -12,3 +13,6 @@ class Agx(agx.Agx):
     id = "rootfs.agx"
     edits = agx.RENDER_PASS + STORAGE_MODE
     gpu_compat = gpu_compat
+
+    def cache_edits(self, ctx, cache):
+        return [*super().cache_edits(ctx, cache), PRECOMPILED]

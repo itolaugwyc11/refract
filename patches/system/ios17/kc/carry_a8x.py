@@ -1,5 +1,5 @@
 """J81 往 tvOS 17.6.1 内核搬（离线搬了一部分）。旧内核和 iOS 16 那份相同，接收者类型直接沿用；槽号对应要按 17 重推。"""
-from patches.shared.kc.carry.kernels import CTOR13 as _NEW_CTOR
+from patches.shared.kc.carry.kernels import CTOR13 as _NEW_CTOR, between as _between
 from patches.system.ios16.kc import carry_a8x as _16
 
 NAME = "j81-tvos17"
@@ -11,11 +11,17 @@ CTOR13 = _NEW_CTOR[17]
 NATIVE = "j71b-21H472/kernel.raw"            # iPad 6 的 17.7.12，里面有同版本的原生音频、传感器等驱动
 NATIVE_AS = {"com.apple.driver.AppleCS42L81Audio": "com.apple.driver.AppleCS42L83Audio"}
 ORDER, SAME_AS, KEPT_IN, SITE_SEEDS = _16.ORDER, _16.SAME_AS, _16.KEPT_IN, _16.SITE_SEEDS
-FIELD_SEEDS = {k: v for k, v in _16.FIELD_SEEDS.items() if v != "IOMFBSwapIORequest"}     # 17 的请求字段映射还没做
+FIELD_SEEDS = _16.FIELD_SEEDS
+# 交换请求指针从哪来：旧内核和 16 那份相同，声明照用；字段映射取 17 的一列
+RECEIVER_SEEDS, CALL_SEEDS, LOAD_SEEDS, STRUCT_TYPES = _16.RECEIVER_SEEDS, _16.CALL_SEEDS, _16.LOAD_SEEDS, _16.STRUCT_TYPES
+MOVED_FIELDS = _between(15, 17)
+# 栈上的交换参数：总长 0x318 → 0x508，驱动填的几项整体后移（偏移见 device/s5l8960x/kc/display.py 的 PARAMETERS）
+GROWN_STACK = {"com.apple.driver.AppleH7GADBE0": {(0x318, 0x508): {0x317: 0x507, **{a: a + 0x48 for a in (0x50, 0x54, 0x6c, 0xcc, 0x104, 0x134, 0x138, 0x13c)}}}}
 SETTLED = {a: why for a, why in _16.SETTLED.items() if "15、16 相同" not in why and why != "同上"}
 
 # 自动匹配认不准、逐个对照过代码的
 MANUAL = {
+    0xfffffff005f0ead0: 0xfffffff0066895f8,     # IOSurface 取格式：要不带长度的那个，带长度的会把残留的寄存器当指针（同 device/s5l8960x 的 SURFACE 81）
     0xfffffff006324cc4: 0xfffffff0065beda8,                        # AppleSEPManager：转发给“端点在不在”，前后邻居和转发目标都对得上
     0xfffffff00665794c: 0xfffffff0069e2924,     # IOAccelEventMachineFast2 构造：写进去的虚表是同名类的
     0xfffffff006324ccc: 0xfffffff0065bedb0,     # AppleSEPManager 连着的一串转发函数，按转发目标逐个比过（中间新加了三个，不能按次序）
