@@ -3,6 +3,7 @@
 #define OSK_DOMAIN "com.refract.osk.test"
 #import "osk.h"
 #import <Carbon/Carbon.h>
+#import <objc/runtime.h>
 #pragma clang diagnostic ignored "-Wincomplete-implementation"
 #define CGEventPost(t, e) ((void)(t), (void)(e))
 #define OSKMotion RealMotion
@@ -372,8 +373,13 @@ static void testButton(void) {
     }
 }
 
+// 这里测的是动画路径，不能跟着主机的"减弱动态效果"设置走（CI 的虚拟机上是开着的）
+static BOOL motionNotReduced(id self, SEL cmd) { return NO; }
+
 int main(void) {
     @autoreleasepool {
+        method_setImplementation(class_getInstanceMethod(NSWorkspace.class, @selector(accessibilityDisplayShouldReduceMotion)),
+                                 (IMP)motionNotReduced);
         gDones = [NSMutableArray new];
         srandom(7);
         [OSKDefaults() removePersistentDomainForName:@OSK_DOMAIN];      // 上次中途退出留下的
