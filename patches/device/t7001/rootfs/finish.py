@@ -19,6 +19,9 @@ class Finish(finish.Finish):
                 raise RuntimeError("容器里找不到 role=Hardware 的卷")
             session.sh(f"mkdir -p {HW_MNT}")
             session.mount(hardware, HW_MNT, ro=True)
-            session.sh(f"cp -Rp {HW_MNT}/FactoryData/System/Library/Caches/com.apple.factorydata/. {dest}/")
+            source = f"{HW_MNT}/FactoryData/System/Library/Caches/com.apple.factorydata"
+            # 重跑时上次拷的还在，-p 带过去的保护使它们覆盖不了；内容是本机出厂数据，不会变，已有的跳过
+            session.sh(f'ls -A {source} | while IFS= read -r name; do '
+                       f'[ -e {dest}/"$name" ] || cp -Rp {source}/"$name" {dest}/ || exit 1; done')
             session.umount(HW_MNT)
         finish.finish(ctx, sep=session.build_sep_firmware(), factory=factory)
