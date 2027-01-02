@@ -126,7 +126,7 @@ def lstat(path):
         owner = lstat(os.path.dirname(path))
         uid, gid = (0, 0) if os.path.basename(path) == ".file" else (owner.st_uid, owner.st_gid)
         return SimpleNamespace(st_mode=_MODES.get(twin, st.st_mode), st_uid=uid, st_gid=gid, st_size=st.st_size, st_nlink=st.st_nlink,
-                               st_flags=st.st_flags, st_mtime=st.st_mtime, st_mtime_ns=st.st_mtime_ns)
+                               st_flags=getattr(st, "st_flags", 0), st_mtime=st.st_mtime, st_mtime_ns=st.st_mtime_ns)
 
 
 def walk(top):

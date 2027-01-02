@@ -19,5 +19,5 @@ class AgxCoreCount(KernelStep):
         if xml.count(head) != 1:
             raise ValueError(f"{gpu['personality']} personality 结构变化")
         at = xml.index(head) + len(head)
-        xml = xml[:at] + f'<key>gpu-core-count</key><integer size="32">{gpu['cores']:#x}</integer>'.encode() + xml[at:]
+        xml = xml[:at] + f'<key>gpu-core-count</key><integer size="32">{gpu["cores"]:#x}</integer>'.encode() + xml[at:]
         ed.set_prelink_info(xml)

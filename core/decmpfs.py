@@ -69,7 +69,7 @@ def kind(path):
 def raw_info(path, st=None):
     """返回 (decmpfs 头, 资源分支字节数)；不是可原样搬运的压缩文件时返回 None。"""
     st = st or rootread.lstat(path)
-    if not stat.S_ISREG(st.st_mode) or not st.st_flags & UF_COMPRESSED:
+    if not stat.S_ISREG(st.st_mode) or not getattr(st, "st_flags", 0) & UF_COMPRESSED:
         return None
     path = rootread.readable(path)
     header = _xattr(path, DECMPFS)

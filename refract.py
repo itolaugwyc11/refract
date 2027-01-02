@@ -40,7 +40,6 @@ import sys
 
 sys.dont_write_bytecode = True                  # 仓库里不留 __pycache__（子进程同样）
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
 import argparse
 import json
